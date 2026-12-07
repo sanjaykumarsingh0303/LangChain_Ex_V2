@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LangChain notes</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --paper: #fffdf8;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #e2d9cc;
+      --accent: #8c3d2f;
+      --accent-soft: #f3e6e1;
+      --code-bg: #f7f3ec;
+      --diagram: #2f4a3c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 17px/1.55 Georgia, "Iowan Old Style", Palatino, serif;
+    }
+    header {
+      padding: 2.5rem 1.5rem 1.5rem;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    header p { color: var(--muted); margin: 0.4rem 0 0; }
+    h1 { font-size: 2.1rem; font-weight: 500; margin: 0; letter-spacing: -0.02em; }
+    nav {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 1.5rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 0.9rem;
+    }
+    nav a { color: var(--accent); text-decoration: none; font-size: 0.95rem; }
+    nav a:hover { text-decoration: underline; }
+    main { max-width: 920px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+    section {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.4rem 1.5rem 1.2rem;
+      margin: 0 0 1rem;
+    }
+    h2 { font-size: 1.35rem; font-weight: 500; margin: 0 0 0.6rem; }
+    h3 { font-size: 1.05rem; font-weight: 500; margin: 1.2rem 0 0.4rem; }
+    p { margin: 0.45rem 0; }
+    ul, ol { margin: 0.4rem 0 0.6rem; padding-left: 1.2rem; }
+    li { margin: 0.2rem 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; margin: 0.6rem 0 0.2rem; }
+    th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--line); }
+    th { font-weight: 500; color: var(--muted); }
+    code, pre {
+      font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+    }
+    code { background: var(--code-bg); padding: 0.08rem 0.28rem; border-radius: 4px; }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.8rem 0.9rem;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+    .file { color: var(--muted); font-size: 0.9rem; }
+    figure { margin: 0.8rem 0 0.2rem; }
+    figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.35rem; }
+    svg { width: 100%; height: auto; display: block; }
+    .label { font: 13px/1.2 ui-sans-serif, system-ui, sans-serif; fill: var(--ink); }
+    .small { font: 11px/1.2 ui-sans-serif, system-ui, sans-serif; fill: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LangChain notes</h1>
+    <p>From the examples in this folder: classes, the agent, functions, middleware, tools, and MCP.</p>
+  </header>
+  <nav>
+    <a href="#map">Your files</a>
+    <a href="#class-function">Class and function</a>
+    <a href="#agent">Agent</a>
+    <a href="#tools">Tools</a>
+    <a href="#middleware">Middleware</a>
+    <a href="#response">Response format</a>
+    <a href="#mcp">MCP</a>
+    <a href="#mcp-test">MCP test</a>
+  </nav>
+  <main>
+    <section id="map">
+      <h2>Your files</h2>
+      <table>
+        <thead>
+          <tr><th>File</th><th>What it shows</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>prompt_chain.py</code></td><td>A prompt piped into Gemini. No agent and no tools.</td></tr>
+          <tr><td><code>word_count_agent.py</code></td><td>An agent, your <code>word_count</code> tool, and <code>ToolStrategy</code>.</td></tr>
+          <tr><td><code>provider_strategy.py</code></td><td><code>ProviderStrategy</code>. No tool. The answer is a <code>CityFact</code> object.</td></tr>
+          <tr><td><code>human_approval.py</code></td><td><code>HumanInTheLoopMiddleware</code>. The script asks you before the tool runs.</td></tr>
+          <tr><td><code>summarize_chat.py</code></td><td><code>SummarizationMiddleware</code>. A long chat is shortened.</td></tr>
+          <tr><td><code>agent_hooks.py</code></td><td><code>before_agent</code>, <code>wrap_tool_call</code>, and <code>after_agent</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="class-function">
+      <h2>Class and function</h2>
+      <p>A <strong>function</strong> is something you call. A <strong>class</strong> is a shape you build an object from.</p>
+      <table>
+        <thead>
+          <tr><th>Kind</th><th>Names you already use</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Functions</td>
+            <td><code>init_chat_model(...)</code> builds Gemini. <code>create_agent(...)</code> builds the agent. <code>invoke(...)</code> runs it.</td>
+          </tr>
+          <tr>
+            <td>Message classes</td>
+            <td><code>HumanMessage</code> is your question. <code>SystemMessage</code> is the instruction. <code>AIMessage</code> is Gemini’s reply. <code>ToolMessage</code> is the tool result, such as <code>4</code>.</td>
+          </tr>
+          <tr>
+            <td>Answer classes</td>
+            <td><code>WordCountAnswer</code> and <code>CityFact</code>. These are Pydantic models. <code>result["structured_response"]</code> is one of these objects, not JSON. <code>answer.model_dump_json()</code> turns it into JSON.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="agent">
+      <h2>Agent</h2>
+      <p><code>create_agent</code> connects the model, the tools, the system prompt, and the middleware. <code>invoke</code> starts one run. The model may call a tool, read the result, and then write the final answer.</p>
+      <figure>
+        <svg viewBox="0 0 860 120" role="img" aria-label="Agent loop from question to tool to final answer">
+          <rect x="8" y="36" width="150" height="48" rx="8" fill="#f3e6e1" stroke="#8c3d2f"/>
+          <text class="label" x="83" y="64" text-anchor="middle">HumanMessage</text>
+          <path d="M162 60 H198" stroke="#2f4a3c" marker-end="url(#arrow)"/>
+          <rect x="202" y="36" width="130" height="48" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="267" y="64" text-anchor="middle">Gemini</text>
+          <path d="M336 60 H372" stroke="#2f4a3c" marker-end="url(#arrow)"/>
+          <rect x="376" y="36" width="140" height="48" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="446" y="64" text-anchor="middle">word_count</text>
+          <path d="M520 60 H556" stroke="#2f4a3c" marker-end="url(#arrow)"/>
+          <rect x="560" y="36" width="130" height="48" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="625" y="64" text-anchor="middle">Gemini</text>
+          <path d="M694 60 H730" stroke="#2f4a3c" marker-end="url(#arrow)"/>
+          <rect x="734" y="36" width="114" height="48" rx="8" fill="#f3e6e1" stroke="#8c3d2f"/>
+          <text class="label" x="791" y="64" text-anchor="middle">Answer</text>
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0 0 L7 3 L0 6 Z" fill="#2f4a3c"/>
+            </marker>
+          </defs>
+        </svg>
+        <figcaption>One run of <code>word_count_agent.py</code>. The tool returns <code>4</code>. Gemini writes the sentence.</figcaption>
+      </figure>
+      <p class="file"><code>prompt_chain.py</code> stops before this loop. It is only prompt, model, and a string parser.</p>
+    </section>
+
+    <section id="tools">
+      <h2>Tools</h2>
+      <p>A tool is a Python function the model is allowed to call. The docstring is what the model reads to decide when to use it.</p>
+<pre>def word_count(text: str) -> int:
+    """Count the words in a piece of text."""
+    return len(text.split())</pre>
+      <p>Pass it in <code>tools=[word_count]</code>. The number <code>4</code> comes from this function. The sentence “There are 4 words…” is written by Gemini after it sees that number.</p>
+      <p>A tool from another program is an MCP tool. <code>MCPAdapter</code> turns those into the same kind of tool. See the MCP section.</p>
+    </section>
+
+    <section id="middleware">
+      <h2>Middleware</h2>
+      <p>Middleware sits in <code>middleware=[...]</code> and runs at fixed moments. It is not the answer format. <code>ToolStrategy</code> and <code>ProviderStrategy</code> go in <code>response_format</code>, not in this list.</p>
+      <figure>
+        <svg viewBox="0 0 860 168" role="img" aria-label="Order of middleware hooks around the model and the tool">
+          <rect x="20" y="16" width="820" height="136" rx="10" fill="none" stroke="#c9bfb2"/>
+          <text class="small" x="36" y="36">one invoke</text>
+          <rect x="40" y="52" width="120" height="40" rx="8" fill="#f3e6e1" stroke="#8c3d2f"/>
+          <text class="label" x="100" y="76" text-anchor="middle">before_agent</text>
+          <rect x="180" y="52" width="120" height="40" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="240" y="76" text-anchor="middle">before_model</text>
+          <rect x="320" y="48" width="200" height="72" rx="8" fill="#fffdf8" stroke="#2f4a3c"/>
+          <text class="label" x="420" y="72" text-anchor="middle">wrap_tool_call</text>
+          <text class="small" x="420" y="92" text-anchor="middle">before tool, then tool, then after</text>
+          <rect x="540" y="52" width="120" height="40" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="600" y="76" text-anchor="middle">after_model</text>
+          <rect x="680" y="52" width="120" height="40" rx="8" fill="#f3e6e1" stroke="#8c3d2f"/>
+          <text class="label" x="740" y="76" text-anchor="middle">after_agent</text>
+          <text class="small" x="430" y="140" text-anchor="middle">before_model and the tool box can repeat</text>
+        </svg>
+        <figcaption><code>agent_hooks.py</code> prints this order. There is no separate <code>before_tool</code> function. <code>wrap_tool_call</code> covers both sides of the tool.</figcaption>
+      </figure>
+      <table>
+        <thead>
+          <tr><th>Class or function</th><th>File</th><th>Job</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>ModelCallLimitMiddleware</code></td><td><code>word_count_agent.py</code></td><td>Stop after too many model calls.</td></tr>
+          <tr><td><code>ToolCallLimitMiddleware</code></td><td>same file, created only</td><td>Stop after too many calls to one tool.</td></tr>
+          <tr><td><code>HumanInTheLoopMiddleware</code></td><td><code>human_approval.py</code></td><td>Pause and ask you before <code>word_count</code> runs.</td></tr>
+          <tr><td><code>SummarizationMiddleware</code></td><td><code>summarize_chat.py</code></td><td>Replace old messages with a summary.</td></tr>
+          <tr><td><code>dynamic_prompt</code></td><td>not written yet</td><td>Pick the system prompt from the latest question.</td></tr>
+          <tr><td><code>before_agent</code>, <code>after_agent</code>, <code>wrap_tool_call</code></td><td><code>agent_hooks.py</code></td><td>Your own hooks.</td></tr>
+        </tbody>
+      </table>
+      <p><code>before_agent</code> and <code>after_agent</code> run once per <code>invoke</code>. <code>before_model</code> and <code>after_model</code> run around every Gemini call. Inside <code>wrap_tool_call</code>, code before <code>handler(request)</code> is before the tool, and code after it is after the tool.</p>
+    </section>
+
+    <section id="response">
+      <h2>Response format</h2>
+      <p>Use one of these on an agent, never both at once. Both put a Python object on <code>result["structured_response"]</code>. You still define a class for the fields.</p>
+      <figure>
+        <svg viewBox="0 0 860 150" role="img" aria-label="ToolStrategy uses a tool call. ProviderStrategy uses JSON from the model.">
+          <text class="label" x="200" y="22" text-anchor="middle">ToolStrategy</text>
+          <text class="small" x="200" y="40" text-anchor="middle">word_count_agent.py</text>
+          <rect x="40" y="58" width="140" height="40" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="110" y="82" text-anchor="middle">word_count tool</text>
+          <path d="M184 78 H214" stroke="#2f4a3c" marker-end="url(#arrow2)"/>
+          <rect x="218" y="58" width="180" height="40" rx="8" fill="#f3e6e1" stroke="#8c3d2f"/>
+          <text class="label" x="308" y="82" text-anchor="middle">WordCountAnswer tool</text>
+          <text class="label" x="640" y="22" text-anchor="middle">ProviderStrategy</text>
+          <text class="small" x="640" y="40" text-anchor="middle">provider_strategy.py</text>
+          <rect x="500" y="58" width="280" height="40" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="640" y="82" text-anchor="middle">Gemini JSON becomes CityFact</text>
+          <text class="small" x="430" y="130" text-anchor="middle">With your own tool, use ToolStrategy. With no tool, use ProviderStrategy.</text>
+          <defs>
+            <marker id="arrow2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0 0 L7 3 L0 6 Z" fill="#2f4a3c"/>
+            </marker>
+          </defs>
+        </svg>
+      </figure>
+    </section>
+
+    <section id="mcp">
+      <h2>MCP</h2>
+      <p>MCP is a way for the agent to call tools that live in another program. LangChain’s class for that is <code>MCPAdapter</code>. It needs the <code>fastmcp</code> package, which is not part of the install used by the examples above.</p>
+      <figure>
+        <svg viewBox="0 0 860 110" role="img" aria-label="MCP server tools become LangChain tools for the agent">
+          <rect x="16" y="32" width="170" height="48" rx="8" fill="#f3e6e1" stroke="#8c3d2f"/>
+          <text class="label" x="101" y="60" text-anchor="middle">MCP server</text>
+          <path d="M190 56 H230" stroke="#2f4a3c" marker-end="url(#arrow3)"/>
+          <rect x="234" y="32" width="170" height="48" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="319" y="60" text-anchor="middle">MCPAdapter</text>
+          <path d="M408 56 H448" stroke="#2f4a3c" marker-end="url(#arrow3)"/>
+          <rect x="452" y="32" width="170" height="48" rx="8" fill="#e7f0ea" stroke="#2f4a3c"/>
+          <text class="label" x="537" y="60" text-anchor="middle">LangChain tools</text>
+          <path d="M626 56 H666" stroke="#2f4a3c" marker-end="url(#arrow3)"/>
+          <rect x="670" y="32" width="170" height="48" rx="8" fill="#f3e6e1" stroke="#8c3d2f"/>
+          <text class="label" x="755" y="60" text-anchor="middle">create_agent</text>
+          <defs>
+            <marker id="arrow3" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+              <path d="M0 0 L7 3 L0 6 Z" fill="#2f4a3c"/>
+            </marker>
+          </defs>
+        </svg>
+        <figcaption><code>list_tools()</code> discovers the server’s tools. Each one can be passed to <code>create_agent</code> like <code>word_count</code>.</figcaption>
+      </figure>
+      <p>A string target must be an <code>http</code> or <code>https</code> URL. A local Python server is a <code>Path</code>, not a bare string.</p>
+<pre>from pathlib import Path
+from langchain.mcp import MCPAdapter
+
+async with MCPAdapter(Path("server.py")) as adapter:
+    tools = await adapter.list_tools()
+    agent = create_agent(model, tools=tools)</pre>
+      <p><code>as_langchain_tool</code> converts one MCP tool. <code>MCPAdapter.list_tools</code> does that for every tool on the server. MCP tool calls are async, so the agent run uses <code>ainvoke</code>, not <code>invoke</code>.</p>
+    </section>
+
+    <section id="mcp-test">
+      <h2>MCP test</h2>
+      <p>The working copy of this test is <code>mcp_server.py</code> and <code>mcp_client.py</code>. It lists the server’s tools and calls <code>add</code>. The expected result is <code>5</code>. No API key is required.</p>
+      <h3>mcp_server.py</h3>
+<pre>from fastmcp import FastMCP
+
+mcp = FastMCP("notes")
+
+@mcp.tool
+def add(a: int, b: int) -> int:
+    """Add two numbers."""
+    return a + b
+
+if __name__ == "__main__":
+    mcp.run()</pre>
+      <h3>mcp_client.py</h3>
+<pre>async with MCPAdapter(Path("mcp_server.py")) as adapter:
+    tools = await adapter.list_tools()
+    add = next(tool for tool in tools if tool.name == "add")
+    result = await add.ainvoke({"a": 2, "b": 3})
+    print("2 + 3 =", result[0]["text"])</pre>
+      <p>FastMCP is already installed in this project. Run <code>python mcp_client.py</code>. The first line lists the tools. The second line is <code>2 + 3 = 5</code>. After that works, the same <code>tools</code> list can go into <code>create_agent</code>.</p>
+    </section>
+  </main>
+</body>
+</html>
